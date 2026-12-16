@@ -1598,13 +1598,16 @@ filterframe.df$SC <- SC_decontam[rownames(filterframe.df), "SC"]
 filterframe.df$SC_removed <- ifelse(filterframe.df$SC > SC_cutoff, "SC_keep", "SC_remove")
 # select columns for metadata
 colnames(filterframe.df)
-sample_metadata <- filterframe.df[, c("chip", "sampleID", "collector", "host_order", "host_family", "host_subfamily", "host_tribe", "host_genus", "host_species", "BOLD_ID", "sex", "location", "sublocation", "country",
+sample_metadata <- filterframe.df[, c("sampleID", "host_order", "host_family", "host_subfamily", "host_tribe", "host_genus", "host_species", "BOLD_ID", "sex", "location", "sublocation", "country",
                                       "latitude" ,  "longitude"  , "date", "year", "kw", "elevation", "temp_week", "storage", "type", "PCR",
-                                      "A_data.comp", "B_data.bacteria", "C_data.prevfilter", "D_data.pruned", "E_data.decontam", "SC" , "SC_removed", "is.neg", "is.pos" , "B_cyanoremoved", "C_prevremoved", "D_spillremoved", "E_decontamremoved", "B_cyanopercent", "C_prevfilterpercent", "D_prunedpercent", "E_decontampercent", "filtersum", "Accession", "BioProject")]
+                                      "A_data.comp", "B_data.bacteria", "C_data.prevfilter", "D_data.pruned", "E_data.decontam", "SC" , "SC_removed", "B_cyanoremoved", "C_prevremoved", "D_spillremoved", "E_decontamremoved", "B_cyanopercent", "C_prevfilterpercent", "D_prunedpercent", "E_decontampercent", "filtersum", "Accession", "BioProject")]
 #subset_metadata$TotalReads <- sample_sums(sample.ASV)
+sample_metadata <- tibble::rownames_to_column(sample_metadata, "Sample")
+sample_metadata$date <- as.Date(sample_metadata$date, format = "%d.%m.%Y")
+sample_metadata$temp_week <- round(sample_metadata$temp_week, 2)
 class(sample_metadata)
 colnames(sample_metadata)
-write.csv(sample_metadata, file.path(out_dir, "Suppl_table_sample_filter_metadata.csv"), row.names = T)
+write.csv(sample_metadata, file.path(out_dir, "Supplementary_Data_1.csv"), row.names = F)
 
 
 ### > custom color palette -------
@@ -2657,7 +2660,7 @@ top_taxa_genus <- noncore.genus.df %>%
   group_by(genus) %>%
   summarise(mean_abund = mean(Abundance), .groups = "drop") %>%
   arrange(desc(mean_abund)) %>%
-  slice_head(n = 17) %>% # Color top taxa, rest as other
+  slice_head(n = 20) %>% # Color top taxa, rest as other
   pull(genus)
 
 # Label and ordering, remaining groups as 'others'
@@ -2747,7 +2750,7 @@ noncore.genus.abundance.subfam
 dev.off()
 
 rm(single.sample.noncore.abundance)
-rm(noncore.genus.df)
+#rm(noncore.genus.df)
 rm(noncore.filter.species.df )
 
 sink(file.path(out_dir, "01_sample_core_analysis.txt"))
@@ -4426,10 +4429,12 @@ ASV.bubble.core.country <- ggplot(sample.ASV.core.top.melt, aes(sampleID,  fct_r
   facet_wrap(~genus + country, scales = "free", ncol = 4,
              labeller = labeller(genus = function(x) paste0("*", x, "*"), country = label_value )) +
   scale_color_manual(values = core_palette, name = "genus") +
+  scale_size_area(max_size = 6, labels = scales::label_percent(scale = 100, suffix = "")) +
   theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(),
         strip.text = ggtext::element_markdown(),
         axis.text.y  = element_text(size = 7) ) +
-  guides(color = guide_legend(override.aes = list(size = 4),theme = theme(legend.text = element_text(face = "italic") )) )+  # bigger dots in legend
+  guides(color = guide_legend(order = 1, override.aes = list(size = 4),theme = theme(legend.text = element_text(face = "italic") )),
+         size  = guide_legend(order = 2) )+  # bigger dots in legend
   labs(x="",y="", fill="genus core", size="rel. ab. [%]") 
 
 pdf(file.path(out_dir, "04_sample_taxa_abundance_core_ASV.pdf"), width=12, height=6)
